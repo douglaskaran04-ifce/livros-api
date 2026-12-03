@@ -12,7 +12,26 @@
 
     <p id="mensagem" class="mensagem" hidden></p>
 
-    <section class="card">
+    <section class="card" id="card-login">
+      <div id="area-login">
+        <h2>Entrar</h2>
+        <form id="form-login">
+          <label for="email">E-mail</label>
+          <input type="email" id="email" required>
+          <label for="senha">Senha</label>
+          <input type="password" id="senha" required>
+          <div class="acoes">
+            <button type="submit">Entrar</button>
+          </div>
+        </form>
+      </div>
+      <div id="area-usuario" hidden>
+        <p>Logado como <strong id="usuario-email"></strong> (<span id="usuario-papel"></span>)</p>
+        <button type="button" id="btn-sair" class="secundario">Sair</button>
+      </div>
+    </section>
+
+    <section class="card" id="card-form" hidden>
       <h2 id="titulo-form">Novo livro</h2>
       <form id="form-livro">
         <input type="hidden" id="livro-id">

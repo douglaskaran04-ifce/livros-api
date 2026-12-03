@@ -15,6 +15,19 @@ const filtroAutor = document.getElementById('filtro-autor');
 const lista = document.getElementById('lista');
 const vazio = document.getElementById('vazio');
 const mensagem = document.getElementById('mensagem');
+const formLogin = document.getElementById('form-login');
+const campoEmail = document.getElementById('email');
+const campoSenha = document.getElementById('senha');
+const areaLogin = document.getElementById('area-login');
+const areaUsuario = document.getElementById('area-usuario');
+const usuarioEmail = document.getElementById('usuario-email');
+const usuarioPapel = document.getElementById('usuario-papel');
+const btnSair = document.getElementById('btn-sair');
+const cardForm = document.getElementById('card-form');
+
+// quem está logado (null = ninguém). Serve só para ajustar a tela:
+// quem realmente protege as rotas é o servidor.
+let usuario = null;
 
 // guarda a última lista recebida para consultar na hora de editar
 let livros = [];
@@ -32,7 +45,7 @@ function mostrarMensagem(texto, tipo) {
 async function requisitar(caminho, opcoes) {
   let resposta;
   try {
-    resposta = await fetch(API + caminho, opcoes);
+    resposta = await fetch(API + caminho, { credentials: 'include', ...opcoes });
   } catch (erro) {
     throw new Error('Não foi possível conectar à API. O servidor está rodando?');
   }
@@ -92,10 +105,12 @@ function desenharLista() {
 
     const acoes = document.createElement('td');
     acoes.className = 'acoes-celula';
-    acoes.append(
-      criarBotao('Editar', 'secundario', () => editar(l.id)),
-      criarBotao('Excluir', 'perigo', () => excluir(l.id))
-    );
+    if (usuario) {
+      acoes.append(criarBotao('Editar', 'secundario', () => editar(l.id)));
+    }
+    if (usuario && usuario.papel === 'admin') {
+      acoes.append(criarBotao('Excluir', 'perigo', () => excluir(l.id)));
+    }
     tr.append(acoes);
     lista.append(tr);
   }
@@ -167,8 +182,57 @@ btnCancelar.addEventListener('click', limparFormulario);
 filtroTitulo.addEventListener('input', () => carregarLivros().catch((e) => mostrarMensagem(e.message, 'erro')));
 filtroAutor.addEventListener('change', () => carregarLivros().catch((e) => mostrarMensagem(e.message, 'erro')));
 
+function mostrarUsuario(u) {
+  usuario = u;
+  areaLogin.hidden = u !== null;
+  areaUsuario.hidden = u === null;
+  cardForm.hidden = u === null;
+  if (u) {
+    usuarioEmail.textContent = u.email;
+    usuarioPapel.textContent = u.papel;
+  } else {
+    limparFormulario();
+  }
+  desenharLista();
+}
+
+async function verificarSessao() {
+  try {
+    mostrarUsuario(await requisitar('/auth/me'));
+  } catch (erro) {
+    mostrarUsuario(null); // 401: ninguém logado
+  }
+}
+
+formLogin.addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  try {
+    const u = await requisitar('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: campoEmail.value, senha: campoSenha.value })
+    });
+    formLogin.reset();
+    mostrarUsuario(u);
+    mostrarMensagem('Login realizado.', 'sucesso');
+  } catch (erro) {
+    mostrarMensagem(erro.message, 'erro');
+  }
+});
+
+btnSair.addEventListener('click', async () => {
+  try {
+    await requisitar('/auth/logout', { method: 'POST' });
+    mostrarUsuario(null);
+    mostrarMensagem('Você saiu.', 'sucesso');
+  } catch (erro) {
+    mostrarMensagem(erro.message, 'erro');
+  }
+});
+
 async function iniciar() {
   try {
+    await verificarSessao();
     await carregarAutores();
     await carregarLivros();
   } catch (erro) {

@@ -1,15 +1,31 @@
 // backend/server.js
 const express = require('express');
-const cors = require('cors'); // Adicionado no Passo 9
+const cors = require('cors');
+const session = require('express-session');
+const authRoutes = require('./routes/auth-routes');
 const livrosRoutes = require('./routes/livros-routes');
 const autoresRoutes = require('./routes/autores-routes');
 
 const app = express();
 const PORT = 3000;
 
-app.use(cors()); // Adicionado no Passo 9 (antes do express.json())
+app.use(cors({
+  origin: 'http://localhost:5500',
+  credentials: true
+}));
 app.use(express.json());
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'segredo-de-desenvolvimento',
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: 1000 * 60 * 60 * 2 // 2 horas
+  }
+}));
 
+app.use('/auth', authRoutes);
 app.use('/livros', livrosRoutes);
 app.use('/autores', autoresRoutes);
 
