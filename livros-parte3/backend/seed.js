@@ -1,6 +1,7 @@
 // backend/seed.js
 // Popula o banco com livros de exemplo. Rode uma vez: node seed.js
 const db = require('./db');
+const bcrypt = require('bcrypt');
 
 const livros = [
 ['Dom Casmurro', 1899, 'Machado de Assis'],
@@ -29,3 +30,15 @@ for (const [titulo, ano, autor] of livros) {
 }
 
 console.log(`${inseridos} livros inseridos (${livros.length - inseridos} já existiam).`);
+
+const inserirUsuario = db.prepare(
+  'INSERT OR IGNORE INTO usuarios (email, senha_hash, papel) VALUES (?, ?, ?)'
+);
+let usuarios = 0;
+for (const [email, senha, papel] of [
+  ['admin@exemplo.com', 'admin123', 'admin'],
+  ['user@exemplo.com', 'user123', 'user']
+]) {
+  usuarios += inserirUsuario.run(email, bcrypt.hashSync(senha, 10), papel).changes;
+}
+console.log(`${usuarios} usuários inseridos.`);

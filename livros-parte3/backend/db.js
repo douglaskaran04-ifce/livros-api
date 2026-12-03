@@ -21,6 +21,13 @@ ano INTEGER NOT NULL,
 autor_id INTEGER NOT NULL,
 FOREIGN KEY (autor_id) REFERENCES autores(id)
 );
+CREATE TABLE IF NOT EXISTS usuarios (
+id INTEGER PRIMARY KEY AUTOINCREMENT,
+email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+senha_hash TEXT NOT NULL,
+papel TEXT NOT NULL DEFAULT 'user'
+  CHECK (papel IN ('user', 'admin'))
+);
 `);
 // autores iniciais (só entram se ainda não existirem)
 const inserirAutor = db.prepare('INSERT OR IGNORE INTO autores (nome) VALUES (?)');
